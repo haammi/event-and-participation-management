@@ -14,7 +14,23 @@ export const generalRateLimiter = rateLimit({
   },
 });
 
-// Strict limiter for register and login to slow down brute force attempts.
+// Login brute force protection: only FAILED attempts count, so a user who
+// logs in successfully is not locked out.
+export const loginRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: {
+      message: "Too many login attempts, please try again later.",
+      code: "RATE_LIMIT_EXCEEDED",
+    },
+  },
+});
+
+// Strict limiter for register to slow down mass account creation.
 export const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   limit: 10,

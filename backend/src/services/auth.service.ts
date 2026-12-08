@@ -2,7 +2,8 @@ import * as argon2 from "argon2";
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../lib/prisma";
 import { AppError } from "../middleware/errorHandler";
-import type { RegisterInput } from "../schemas/auth.schema";
+import { signAccessToken } from "../lib/jwt";
+import type { LoginInput, RegisterInput } from "../schemas/auth.schema";
 
 // Fields that are safe to send to the client. passwordHash is never included.
 export const publicUserSelect = {
@@ -31,4 +32,33 @@ export async function registerUser(input: RegisterInput) {
     }
     throw err;
   }
+}
+
+// Used when the email does not exist, so a failed login takes about the same
+// time either way and response timing does not reveal which emails are registered.
+const dummyHashPromise = argon2.hash("timing-equalizer-not-a-real-password");
+
+export async function loginUser(input: LoginInput) {
+  const user = await prisma.user.findUnique({
+    where: { email: input.email },
+    select: { ...publicUserSelect, passwordHash: true },
+  });
+
+  const passwordOk = user
+    ? await argon2.verify(user.passwordHash, input.password)
+    : await argon2.verify(await dummyHashPromise, input.password).then(() => false);
+
+  // Same status and message for "no such email" and "wrong password".
+  if (!user || !passwordOk) {
+    throw new AppError(401, "INVALID_CREDENTIALS", "Invalid email or password");
+  }
+
+  // Copy only the public fields so passwordHash never leaves the service.
+  const publicUser = {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    createdAt: user.createdAt,
+  };
+  return { user: publicUser, token: signAccessToken(user.id) };
 }
