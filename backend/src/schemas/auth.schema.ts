@@ -8,3 +8,11 @@ export const registerSchema = z.strictObject({
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+// No password length rule here: login must not reveal the password policy.
+export const loginSchema = z.strictObject({
+  email: z.string().trim().toLowerCase().pipe(z.email()),
+  password: z.string().min(1).max(128),
+});
+
+export type LoginInput = z.infer<typeof loginSchema>;

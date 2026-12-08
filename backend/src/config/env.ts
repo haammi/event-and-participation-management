@@ -9,6 +9,9 @@ const envSchema = z.object({
   CLIENT_ORIGIN: z.string().url(),
   DATABASE_URL: z.string().url(),
   DIRECT_URL: z.string().url(),
+  // Long random string used to sign JWTs. Never commit the real value.
+  JWT_SECRET: z.string().min(32),
+  JWT_EXPIRES_IN_MINUTES: z.coerce.number().int().min(15).max(60).default(30),
 });
 
 const parsed = envSchema.safeParse(process.env);
