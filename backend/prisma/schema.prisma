@@ -1,0 +1,11 @@
+// Prisma schema. Models are added in the schema issue (#3) with a migration.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
