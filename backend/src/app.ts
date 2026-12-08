@@ -5,6 +5,7 @@ import helmet from "helmet";
 import { env } from "./config/env";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { generalRateLimiter } from "./middleware/rateLimit";
+import { authRouter } from "./routes/auth.routes";
 
 const app = express();
 
@@ -32,6 +33,8 @@ app.use(cookieParser());
 app.get("/api/health", (_req, res) => {
   res.status(200).json({ status: "ok" });
 });
+
+app.use("/api/auth", authRouter);
 
 // Fallback for unknown routes and central error handler
 app.use(notFoundHandler);
