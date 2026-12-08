@@ -1,0 +1,53 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RegistrationStatus {
+  CONFIRMED
+  WAITLISTED
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  name          String
+  passwordHash  String
+  createdAt     DateTime       @default(now())
+  events        Event[]
+  registrations Registration[]
+}
+
+model Event {
+  id            String         @id @default(uuid())
+  title         String
+  description   String
+  location      String
+  startsAt      DateTime
+  capacity      Int
+  organizerId   String
+  createdAt     DateTime       @default(now())
+  organizer     User           @relation(fields: [organizerId], references: [id])
+  registrations Registration[]
+
+  @@index([organizerId])
+}
+
+model Registration {
+  id        String             @id @default(uuid())
+  eventId   String
+  userId    String
+  status    RegistrationStatus
+  createdAt DateTime           @default(now())
+  event     Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user      User               @relation(fields: [userId], references: [id])
+
+  @@unique([eventId, userId])
+  @@index([userId])
+  @@index([eventId, status, createdAt])
+}
