@@ -62,3 +62,16 @@ export async function loginUser(input: LoginInput) {
   };
   return { user: publicUser, token: signAccessToken(user.id) };
 }
+
+export async function getCurrentUser(userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: publicUserSelect,
+  });
+
+  // The token can outlive the account (e.g. user deleted): treat it as logged out.
+  if (!user) {
+    throw new AppError(401, "UNAUTHENTICATED", "Authentication required");
+  }
+  return user;
+}
