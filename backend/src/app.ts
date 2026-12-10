@@ -6,7 +6,8 @@ import { env } from "./config/env";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { generalRateLimiter } from "./middleware/rateLimit";
 import { authRouter } from "./routes/auth.routes";
- import { eventsRouter } from "./routes/events.routes";
+import { eventsRouter } from "./routes/events.routes";
+import { registrationsRouter } from "./routes/registrations.routes";
 
 const app = express();
 
@@ -37,6 +38,7 @@ app.get("/api/health", (_req, res) => {
 
 app.use("/api/auth", authRouter);
 app.use("/api/events", eventsRouter);
+app.use("/api", registrationsRouter);
 
 // Fallback for unknown routes and central error handler
 app.use(notFoundHandler);

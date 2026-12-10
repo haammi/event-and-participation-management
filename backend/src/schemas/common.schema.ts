@@ -4,3 +4,7 @@ import { z } from "zod";
 export const idParamSchema = z.strictObject({
   id: z.uuid(),
 });
+
+// For endpoints that take no body (e.g. POST /api/events/:id/register).
+// Any field sent (status, userId...) is rejected with 400.
+export const emptyBodySchema = z.strictObject({}).optional();
