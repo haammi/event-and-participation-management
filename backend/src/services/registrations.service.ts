@@ -91,3 +91,41 @@ export async function registerForEvent(eventId: string, userId: string) {
   }
 }
 
+export async function cancelRegistration(eventId: string, userId: string) {
+  try {
+    await prisma.$transaction(async (tx) => {
+      // Same lock as registering: two cancels for one event run one after the
+      // other, so the same waitlisted user can never be promoted twice.
+      await lockEvent(tx, eventId);
+
+      // Only the logged-in user's own registration can be found here.
+      const registration = await tx.registration.findUnique({
+        where: { eventId_userId: { eventId, userId } },
+        select: { id: true, status: true },
+      });
+      if (!registration) {
+        throw new AppError(404, "NOT_FOUND", "Registration not found");
+      }
+
+      await tx.registration.delete({ where: { id: registration.id } });
+
+      // A confirmed seat became free: give it to the oldest waitlisted user
+      // (first come, first served; id breaks ties of equal createdAt).
+      if (registration.status === RegistrationStatus.CONFIRMED) {
+        const next = await tx.registration.findFirst({
+          where: { eventId, status: RegistrationStatus.WAITLISTED },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          select: { id: true },
+        });
+        if (next) {
+          await tx.registration.update({
+            where: { id: next.id },
+            data: { status: RegistrationStatus.CONFIRMED },
+          });
+        }
+      }
+    }, transactionOptions);
+  } catch (err) {
+    throw toBusyErrorIfTimedOut(err);
+  }
+}

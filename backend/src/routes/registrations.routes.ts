@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { register } from "../controllers/registrations.controller";
+import { cancel, register } from "../controllers/registrations.controller";
 import { requireAuth } from "../middleware/auth";
 import { validate } from "../middleware/validate";
 import { emptyBodySchema, idParamSchema } from "../schemas/common.schema";
@@ -15,3 +15,9 @@ registrationsRouter.post(
   register
 );
 
+registrationsRouter.delete(
+  "/events/:id/register",
+  requireAuth,
+  validate({ params: idParamSchema, body: emptyBodySchema }),
+  cancel
+);
