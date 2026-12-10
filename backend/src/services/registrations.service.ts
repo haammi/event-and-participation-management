@@ -129,3 +129,54 @@ export async function cancelRegistration(eventId: string, userId: string) {
     throw toBusyErrorIfTimedOut(err);
   }
 }
+
+export async function listMyRegistrations(userId: string) {
+  // Filter by userId from the token: a user only ever sees their own rows.
+  const registrations = await prisma.registration.findMany({
+    where: { userId },
+    orderBy: { event: { startsAt: "asc" } },
+    select: {
+      ...registrationSelect,
+      event: {
+        select: {
+          id: true,
+          title: true,
+          location: true,
+          startsAt: true,
+          capacity: true,
+        },
+      },
+    },
+  });
+
+  return Promise.all(
+    registrations.map(async (registration) => ({
+      ...registration,
+      waitlistPosition:
+        registration.status === RegistrationStatus.WAITLISTED
+          ? await getWaitlistPosition(registration)
+          : null,
+    }))
+  );
+}
+
+// 1 = next in line. Counts the waitlisted registrations of the same event that
+// come before this one in promotion order (createdAt, then id).
+// This is only for display, so it does not lock anything.
+async function getWaitlistPosition(registration: {
+  id: string;
+  eventId: string;
+  createdAt: Date;
+}): Promise<number> {
+  const ahead = await prisma.registration.count({
+    where: {
+      eventId: registration.eventId,
+      status: RegistrationStatus.WAITLISTED,
+      OR: [
+        { createdAt: { lt: registration.createdAt } },
+        { createdAt: registration.createdAt, id: { lt: registration.id } },
+      ],
+    },
+  });
+  return ahead + 1;
+}
