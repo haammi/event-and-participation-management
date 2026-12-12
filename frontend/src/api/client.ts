@@ -1,14 +1,26 @@
 import { env } from "../config/env";
 
+export type ApiErrorDetail = {
+  field: string;
+  message: string;
+};
+
 export class ApiError extends Error {
   public readonly status: number;
   public readonly code: string;
+  public readonly details?: ApiErrorDetail[];
 
-  constructor(status: number, code: string, message: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details?: ApiErrorDetail[]
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -16,6 +28,7 @@ type BackendErrorShape = {
   error?: {
     message?: unknown;
     code?: unknown;
+    details?: unknown;
   };
 };
 
@@ -45,6 +58,31 @@ async function parseJsonSafely(response: Response): Promise<unknown> {
 function buildUrl(path: string): string {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   return `${env.apiUrl}${normalizedPath}`;
+}
+
+function parseErrorDetails(raw: unknown): ApiErrorDetail[] | undefined {
+  if (!Array.isArray(raw)) {
+    return undefined;
+  }
+
+  const parsed: ApiErrorDetail[] = [];
+  for (const item of raw) {
+    if (
+      typeof item === "object" &&
+      item !== null &&
+      "field" in item &&
+      "message" in item &&
+      typeof (item as { field: unknown }).field === "string" &&
+      typeof (item as { message: unknown }).message === "string"
+    ) {
+      parsed.push({
+        field: (item as { field: string }).field,
+        message: (item as { message: string }).message,
+      });
+    }
+  }
+
+  return parsed.length > 0 ? parsed : undefined;
 }
 
 // Shared fetch wrapper: always sends cookies via credentials: "include".
@@ -80,6 +118,7 @@ export async function apiRequest<T>(
   if (!response.ok) {
     let code = "HTTP_ERROR";
     let message = response.statusText || "Request failed";
+    let details: ApiErrorDetail[] | undefined;
 
     if (isBackendErrorShape(data) && data.error) {
       if (typeof data.error.code === "string" && data.error.code.length > 0) {
@@ -91,9 +130,10 @@ export async function apiRequest<T>(
       ) {
         message = data.error.message;
       }
+      details = parseErrorDetails(data.error.details);
     }
 
-    throw new ApiError(response.status, code, message);
+    throw new ApiError(response.status, code, message, details);
   }
 
   return data as T;
