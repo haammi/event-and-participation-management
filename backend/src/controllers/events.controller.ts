@@ -5,6 +5,7 @@ import {
   createEvent,
   deleteEvent,
   getEventById,
+  getEventParticipants,
   listEvents,
 } from "../services/events.service";
 
@@ -28,4 +29,15 @@ export async function create(req: Request, res: Response): Promise<void> {
 export async function remove(req: Request, res: Response): Promise<void> {
   await deleteEvent(req.params.id as string, getUserId(req));
   res.status(204).end();
+}
+
+export async function getParticipants(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const result = await getEventParticipants(
+    req.params.id as string,
+    getUserId(req)
+  );
+  res.status(200).json(result);
 }

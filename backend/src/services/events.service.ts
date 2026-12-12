@@ -1,4 +1,4 @@
-import { Prisma } from "../generated/prisma/client";
+import { Prisma, RegistrationStatus } from "../generated/prisma/client";
 import { prisma } from "../lib/prisma";
 import { AppError } from "../middleware/errorHandler";
 import type { CreateEventInput } from "../schemas/events.schema";
@@ -81,4 +81,89 @@ export async function deleteEvent(eventId: string, organizerId: string) {
   if (result.count === 0) {
     throw new AppError(404, "NOT_FOUND", "Event not found");
   }
+}
+
+// Explicit select ensures participant email and passwordHash are never exposed.
+const participantSelect = {
+  id: true,
+  status: true,
+  createdAt: true,
+  user: {
+    select: {
+      id: true,
+      name: true,
+    },
+  },
+} as const;
+
+export async function getEventParticipants(
+  eventId: string,
+  organizerId: string
+) {
+  // Filter by both id and organizerId so non-owners get 404 and cannot tell if the event exists.
+  const event = await prisma.event.findFirst({
+    where: {
+      id: eventId,
+      organizerId,
+    },
+    select: {
+      id: true,
+      title: true,
+      capacity: true,
+    },
+  });
+
+  if (!event) {
+    throw new AppError(404, "NOT_FOUND", "Event not found");
+  }
+
+  const registrations = await prisma.registration.findMany({
+    where: { eventId: event.id },
+    select: participantSelect,
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  });
+
+  const confirmed: Array<{
+    registrationId: string;
+    status: RegistrationStatus;
+    registeredAt: Date;
+    user: { id: string; name: string };
+  }> = [];
+
+  const waitlisted: Array<{
+    registrationId: string;
+    status: RegistrationStatus;
+    registeredAt: Date;
+    position: number;
+    user: { id: string; name: string };
+  }> = [];
+
+  for (const reg of registrations) {
+    if (reg.status === RegistrationStatus.CONFIRMED) {
+      confirmed.push({
+        registrationId: reg.id,
+        status: reg.status,
+        registeredAt: reg.createdAt,
+        user: reg.user,
+      });
+    } else {
+      waitlisted.push({
+        registrationId: reg.id,
+        status: reg.status,
+        registeredAt: reg.createdAt,
+        position: waitlisted.length + 1,
+        user: reg.user,
+      });
+    }
+  }
+
+  return {
+    event,
+    confirmed,
+    waitlisted,
+    counts: {
+      confirmed: confirmed.length,
+      waitlisted: waitlisted.length,
+    },
+  };
 }
