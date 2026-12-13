@@ -21,14 +21,73 @@ const eventSelect = {
   },
 } as const;
 
-export async function listEvents() {
-  return prisma.event.findMany({
-    select: eventSelect,
-    orderBy: { startsAt: "desc" },
+type EventRecord = Prisma.EventGetPayload<{ select: typeof eventSelect }>;
+
+export type EventWithCounts = EventRecord & {
+  confirmedCount: number;
+  waitlistedCount: number;
+};
+
+// Aggregates CONFIRMED and WAITLISTED counts per event in one database query
+// without fetching any registration or user rows.
+async function attachRegistrationCounts(
+  events: EventRecord[]
+): Promise<EventWithCounts[]> {
+  if (events.length === 0) {
+    return [];
+  }
+
+  const grouped = await prisma.registration.groupBy({
+    by: ["eventId", "status"],
+    where: {
+      eventId: { in: events.map((event) => event.id) },
+    },
+    _count: { _all: true },
+  });
+
+  const countsByEventId = new Map<
+    string,
+    { confirmedCount: number; waitlistedCount: number }
+  >();
+
+  for (const row of grouped) {
+    const current = countsByEventId.get(row.eventId) ?? {
+      confirmedCount: 0,
+      waitlistedCount: 0,
+    };
+
+    if (row.status === RegistrationStatus.CONFIRMED) {
+      current.confirmedCount = row._count._all;
+    } else {
+      current.waitlistedCount = row._count._all;
+    }
+
+    countsByEventId.set(row.eventId, current);
+  }
+
+  return events.map((event) => {
+    const counts = countsByEventId.get(event.id) ?? {
+      confirmedCount: 0,
+      waitlistedCount: 0,
+    };
+    return {
+      ...event,
+      confirmedCount: counts.confirmedCount,
+      waitlistedCount: counts.waitlistedCount,
+    };
   });
 }
 
-export async function getEventById(eventId: string) {
+export async function listEvents(): Promise<EventWithCounts[]> {
+  const events = await prisma.event.findMany({
+    select: eventSelect,
+    orderBy: { startsAt: "desc" },
+  });
+
+  return attachRegistrationCounts(events);
+}
+
+export async function getEventById(eventId: string): Promise<EventWithCounts> {
   const event = await prisma.event.findUnique({
     where: { id: eventId },
     select: eventSelect,
@@ -38,15 +97,16 @@ export async function getEventById(eventId: string) {
     throw new AppError(404, "NOT_FOUND", "Event not found");
   }
 
-  return event;
+  const [eventWithCounts] = await attachRegistrationCounts([event]);
+  return eventWithCounts;
 }
 
 export async function createEvent(
   organizerId: string,
   input: CreateEventInput
-) {
+): Promise<EventWithCounts> {
   try {
-    return await prisma.event.create({
+    const event = await prisma.event.create({
       data: {
         title: input.title,
         description: input.description,
@@ -57,6 +117,12 @@ export async function createEvent(
       },
       select: eventSelect,
     });
+
+    return {
+      ...event,
+      confirmedCount: 0,
+      waitlistedCount: 0,
+    };
   } catch (err) {
     // If the token outlived the user account, the organizerId foreign key fails.
     if (
