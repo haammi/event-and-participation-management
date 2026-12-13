@@ -87,14 +87,17 @@ a:hover {
   font-weight: 500;
 }
 
-.form-field input {
+.form-field input,
+.form-field textarea {
   padding: 0.55rem 0.75rem;
   font-size: 1rem;
+  font-family: inherit;
   border: 1px solid #d1d5db;
   border-radius: 6px;
 }
 
-.form-field input:focus {
+.form-field input:focus,
+.form-field textarea:focus {
   outline: 2px solid #2563eb;
   outline-offset: 1px;
 }
@@ -402,4 +405,69 @@ a:hover {
   display: flex;
   gap: 0.75rem;
   flex-wrap: wrap;
+}
+
+.form-card {
+  max-width: 640px;
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1.5rem;
+}
+
+.form-card h1 {
+  margin-top: 0;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.event-card-body {
+  padding: 1.25rem;
+}
+
+.card-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+.confirm-box-spaced {
+  margin-top: 1rem;
+}
+
+.participants-section {
+  margin-top: 1.5rem;
+}
+
+.participants-section h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem 0;
+}
+
+.participants-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.participants-table th,
+.participants-table td {
+  text-align: left;
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.participants-table th {
+  font-size: 0.8rem;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background-color: #f9fafb;
 }
