@@ -2,7 +2,9 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Navbar } from "./components/Navbar";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthProvider";
+import { CreateEventPage } from "./pages/CreateEventPage";
 import { EventDetailPage } from "./pages/EventDetailPage";
+import { EventParticipantsPage } from "./pages/EventParticipantsPage";
 import { EventsPage } from "./pages/EventsPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
@@ -42,6 +44,22 @@ export function App() {
               element={
                 <ProtectedRoute>
                   <MyEventsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/my-events/new"
+              element={
+                <ProtectedRoute>
+                  <CreateEventPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/my-events/:id/participants"
+              element={
+                <ProtectedRoute>
+                  <EventParticipantsPage />
                 </ProtectedRoute>
               }
             />
