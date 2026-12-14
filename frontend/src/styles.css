@@ -471,3 +471,13 @@ a:hover {
   letter-spacing: 0.03em;
   background-color: #f9fafb;
 }
+
+.registrations-section {
+  margin-top: 1.5rem;
+}
+
+.registrations-section h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.75rem 0;
+  color: #111827;
+}
