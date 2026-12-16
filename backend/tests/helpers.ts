@@ -4,12 +4,12 @@ import { signAccessToken } from "../src/lib/jwt";
 import { prisma } from "../src/lib/prisma";
 
 // Deletes every row. Children first, so no foreign key blocks the delete.
+// No transaction needed: nothing else uses the test database at the same
+// time, and a transaction would add Prisma's short default time limits.
 export async function resetDatabase(): Promise<void> {
-  await prisma.$transaction([
-    prisma.registration.deleteMany(),
-    prisma.event.deleteMany(),
-    prisma.user.deleteMany(),
-  ]);
+  await prisma.registration.deleteMany();
+  await prisma.event.deleteMany();
+  await prisma.user.deleteMany();
 }
 
 // Creates a user directly in the database and returns a ready login cookie.
