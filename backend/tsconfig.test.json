@@ -1,0 +1,12 @@
+{
+  // Type-checks the app code together with the tests and vitest.config.mts.
+  // tsconfig.json stays as it is for building src into dist.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true,
+    "module": "preserve",
+    "moduleResolution": "bundler"
+  },
+  "include": ["src", "tests", "vitest.config.mts"]
+}
