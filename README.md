@@ -228,7 +228,32 @@ npm run lint
 ```
 
 ### Automated tests
-Automated integration, concurrency, and authorization tests (`npm run test` with Vitest + Supertest against a separate test database) are currently being added to cover concurrent capacity limits, duplicate registration bursts, simultaneous waitlist promotions, and cross-user authorization checks.
+Backend integration tests use **Vitest + Supertest** (`backend/vitest.config.mts`) and run sequentially (`fileParallelism: false`) against a real PostgreSQL database. Because `backend/tests/setup.ts` deletes all rows from `Registration`, `Event`, and `User` before every test, tests **must** use a separate test database (for example, a dedicated Neon branch). As a safety guard, `vitest.config.mts` compares the database host/name in `backend/.env.test` against `backend/.env` and refuses to start if they point to the same database.
+
+#### One-time test database setup
+1. Create `backend/.env.test` (never commit it — `.env.*` is ignored by `.gitignore`) with the pooled and direct URLs of your separate test database (see the comments at the bottom of `backend/.env.example`):
+   ```env
+   DATABASE_URL="<pooled URL of the test database>"
+   DIRECT_URL="<direct URL of the test database>"
+   ```
+   All other settings (such as `JWT_SECRET`) are loaded from `backend/.env`.
+2. Apply the Prisma migrations once to the test database from `backend/`:
+   ```bash
+   npm run test:db:migrate
+   ```
+
+#### Running tests and checks
+From `backend/`:
+```bash
+npm run test
+npm run typecheck
+npm run lint
+```
+
+#### What the test suite covers
+- `backend/tests/smoke.test.ts`: App serves requests without starting a server (`GET /api/health`), tables are emptied before every test, `createTestUser` produces a valid auth cookie, and the full `register` → `login` → `/me` → `logout` flow works end-to-end.
+- `backend/tests/authorization.test.ts`: Cross-user ownership isolation (cannot delete another user's event, read another user's participant list even if registered, or cancel another user's registration), `401` on all protected endpoints without a cookie or with invalid/tampered tokens, mass assignment rejection (`400` on extra `organizerId`, `id`, `status`, or `userId` fields), and verification that `404` responses do not leak emails, hashes, or event details.
+- `backend/tests/registrations.concurrency.test.ts` (issue #19): Concurrency and edge-case tests — 30 simultaneous users competing for capacity 5 (`5 CONFIRMED`, `25 WAITLISTED`), 10 simultaneous duplicate requests from one user (`1 × 201`, `9 × 409`), single and simultaneous cancellations promoting the oldest waitlisted users (with `id` tie-breaking and no promotion when a waitlisted user cancels), mixed simultaneous registrations and cancellations, and edge cases (`404` unknown event, `409` started event, re-registering at the end of the waitlist, and `waitlistPosition` in `GET /api/registrations/me`).
 
 ---
 
