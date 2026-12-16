@@ -28,7 +28,7 @@ Logged-in users can create events with a limited capacity, browse events, regist
 
 ### Step 1: Clone the repository
 ```bash
-git clone git@github.com:haammi/event-and-participation-management.git
+git clone https://github.com/haammi/event-and-participation-management.git
 cd event-and-participation-management
 ```
 
@@ -66,7 +66,7 @@ npm ci
 npx prisma generate
 npx prisma migrate deploy
 
-# Frontend (from repository root)
+# Frontend
 cd ../frontend
 npm ci
 ```
@@ -85,6 +85,8 @@ npm run dev
 cd frontend
 npm run dev
 ```
+
+Open `http://localhost:5173`, register an account, log in, and create an event.
 
 > **Neon free tier note:** Neon automatically suspends idle databases after about 5 minutes of inactivity. The first request after an idle period may take a few seconds while the database wakes up — this is normal.
 
