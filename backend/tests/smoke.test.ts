@@ -55,3 +55,25 @@ describe("auth flow", () => {
     expect((await agent.get("/api/auth/me")).status).toBe(401);
   });
 });
+
+describe("query string validation", () => {
+  it("rejects unknown query parameters with 400 on every kind of route", async () => {
+    const user = await createTestUser();
+    const id = "00000000-0000-4000-8000-000000000000";
+    const routes = [
+      request(app).get("/api/auth/me?debug=1"),
+      request(app).get("/api/events?organizerId=1"),
+      request(app).get(`/api/events/${id}?x=1`),
+      request(app).get(`/api/events/${id}/participants?x=1`),
+      request(app).delete(`/api/events/${id}?x=1`),
+      request(app).post(`/api/events/${id}/register?status=CONFIRMED`),
+      request(app).get("/api/registrations/me?userId=1"),
+    ];
+
+    for (const route of routes) {
+      const res = await route.set("Cookie", user.cookie);
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe("VALIDATION_ERROR");
+    }
+  });
+});

@@ -15,14 +15,22 @@ export const registrationsRouter = Router();
 registrationsRouter.post(
   "/events/:id/register",
   requireAuth,
-  validate({ params: idParamSchema, body: emptyBodySchema }),
+  validate({
+    params: idParamSchema,
+    body: emptyBodySchema,
+    query: emptyQuerySchema,
+  }),
   register
 );
 
 registrationsRouter.delete(
   "/events/:id/register",
   requireAuth,
-  validate({ params: idParamSchema, body: emptyBodySchema }),
+  validate({
+    params: idParamSchema,
+    body: emptyBodySchema,
+    query: emptyQuerySchema,
+  }),
   cancel
 );
 
