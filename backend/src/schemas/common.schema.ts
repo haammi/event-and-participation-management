@@ -9,6 +9,6 @@ export const idParamSchema = z.strictObject({
 // Any field sent (status, userId...) is rejected with 400.
 export const emptyBodySchema = z.strictObject({}).optional();
 
-// For endpoints that take no query string (e.g. GET /api/registrations/me).
+// No endpoint reads a query string, so every route uses this schema.
 // Any ?key=value is rejected with 400.
 export const emptyQuerySchema = z.strictObject({});
